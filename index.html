@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Analytics</title>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- PapaParse -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* ===== LOGIN SCREEN ===== */
+        #authScreen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .auth-container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .auth-container h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #f0f0f0;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .auth-form input {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border 0.3s;
+        }
+
+        .auth-form input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .auth-form button {
+            padding: 15px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .auth-form button:hover {
+            transform: translateY(-2px);
+        }
+
+        .error {
+            color: #ff4444;
+            margin-top: 10px;
+            font-size: 0.9em;
+            min-height: 20px;
+        }
+
+        /* ===== DASHBOARD SCREEN ===== */
+        #dashboardScreen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-info span {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            border: 2px solid #764ba2;
+            background: white;
+            color: #764ba2;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #764ba2;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ===== UPLOAD SECTION ===== */
+        .upload {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        #csvfile {
+            padding: 10px;
+            font-size: 1em;
+            border: 2px dashed #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #f8f9ff;
+            display: inline-block;
+        }
+
+        #csvfile:hover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .fileinfo {
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        #saveReportBtn {
+            padding: 12px 24px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: transform 0.2s;
+            margin-top: 15px;
+        }
+
+        #saveReportBtn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* ===== SUMMARY CARDS ===== */
+        .summary {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .summary h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .CardContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h3 {
+            font-size: 1em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+
+        .card-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        /* ===== SAVED REPORTS ===== */
+        .saved-reports {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 30px;
+        }
+
+        .saved-reports h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        #reportsList {
+            display: grid;
+            gap: 15px;
+        }
+
+        .report-item {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .report-info h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .report-info p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .report-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .report-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        .report-actions button:hover {
+            transform: scale(1.05);
+        }
+
+        .load-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        /* ===== MOBILE ===== */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .CardContainer {
+                grid-template-columns: 1fr;
+            }
+
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .report-item {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== LOGIN SCREEN ===== -->
+    <div id="authScreen">
+        <div class="auth-container">
+            <h1>📊 Sales Analytics</h1>
+
+            <div class="auth-tabs">
+                <button id="loginTab" class="tab active">Login</button>
+                <button id="registerTab" class="tab">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="auth-form">
+                <input type="email" id="loginEmail" placeholder="Enter your email">
+                <input type="password" id="loginPassword" placeholder="Enter your password">
+                <button id="loginBtn">Login</button>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="auth-form" style="display: none;">
+                <input type="email" id="registerEmail" placeholder="Enter your email">
+                <input type="password" id="registerPassword" placeholder="Create password (min 6 chars)">
+                <input type="password" id="registerConfirmPassword" placeholder="Confirm your password">
+                <button id="registerBtn">Create Account</button>
+            </div>
+
+            <p id="authError" class="error"></p>
+        </div>
+    </div>
+
+    <!-- ===== DASHBOARD SCREEN ===== -->
+    <div id="dashboardScreen" style="display: none;">
+
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>📊 Sales Analytics Dashboard</h1>
+                    <p>Upload your sales CSV to get business analytics</p>
+                </div>
+                <div class="user-info">
+                    <span id="userEmail"></span>
+                    <button id="logoutBtn" class="logout-btn">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+
+            <!-- Upload Section -->
+            <section class="upload">
+                <h2>Upload your sales data</h2>
+                <input type="file" id="csvfile" accept=".csv">
+                <p class="fileinfo">Expected format: Date, Product, Category, Price, Quantity, City</p>
+                <br>
+                <button id="saveReportBtn" style="display: none;">💾 Save Report</button>
+            </section>
+
+            <!-- Summary Cards -->
+            <section class="summary" id="summary" style="display: none;">
+                <h2>📈 Quick Summary</h2>
+                <div class="CardContainer">
+                    <div class="card">
+                        <h3>Total Revenue</h3>
+                        <p class="card-value" id="totalRevenue">₹0</p>
+                    </div>
+                    <div class="card">
+                        <h3>Total Orders</h3>
+                        <p class="card-value" id="totalOrders">0</p>
+                    </div>
+                    <div class="card">
+                        <h3>Best Selling Product</h3>
+                        <p class="card-value" id="bestProduct">-</p>
+                    </div>
+                    <div class="card">
+                        <h3>Top City</h3>
+                        <p class="card-value" id="topCity">-</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Saved Reports -->
+            <section class="saved-reports" id="savedReports" style="display: none;">
+                <h2>📁 Your Saved Reports</h2>
+                <div id="reportsList"></div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
